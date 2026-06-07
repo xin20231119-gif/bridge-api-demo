@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桥梁病害整治方案生成器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    padding: 24px;
+    color: #1a202c;
+  }
+
+  /* 顶部标题栏 */
+  .page-header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+    border-radius: 16px;
+    padding: 24px 32px;
+    margin-bottom: 20px;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .page-header .icon { font-size: 2.2em; }
+  .page-header h1 { font-size: 1.3em; font-weight: 700; margin-bottom: 4px; }
+  .page-header p { font-size: 0.82em; opacity: 0.75; }
+  .page-header .badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.78em;
+    white-space: nowrap;
+  }
+
+  /* 主体两栏布局 */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* 卡片通用 */
+  .card {
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    margin-bottom: 16px;
+  }
+  .card-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .card-header .step-num {
+    width: 22px; height: 22px;
+    background: #2563eb;
+    color: white;
+    border-radius: 50%;
+    font-size: 0.72em;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-header h3 { font-size: 0.9em; font-weight: 700; color: #0f172a; }
+  .card-body { padding: 16px 20px; }
+
+  /* 桥梁卡片网格 */
+  .bridge-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .bridge-item {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .bridge-item:hover { border-color: #93c5fd; background: #f8fbff; }
+  .bridge-item.selected { border-color: #2563eb; background: #eff6ff; }
+  .bridge-item input[type=radio] { margin-top: 2px; accent-color: #2563eb; flex-shrink: 0; }
+  .bridge-item .bridge-name { font-size: 0.85em; font-weight: 600; color: #0f172a; }
+  .bridge-item .bridge-id { font-size: 0.72em; color: #94a3b8; margin-top: 1px; }
+
+  /* 联动信息条 */
+  .bridge-info-bar {
+    margin-top: 12px;
+    background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .info-item label { font-size: 0.7em; color: #64748b; display: block; margin-bottom: 3px; }
+  .info-item span { font-size: 0.85em; font-weight: 600; color: #1e40af; }
+
+  /* 标签多选 */
+  .tag-group { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.8em;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .tag:hover { border-color: #93c5fd; color: #1e40af; }
+  .tag.selected-blue { border-color: #3b82f6; background: #dbeafe; color: #1d4ed8; font-weight: 500; }
+  .tag.selected-red { border-color: #ef4444; background: #fee2e2; color: #b91c1c; font-weight: 500; }
+
+  /* 严重程度 */
+  .severity-group { display: flex; gap: 8px; }
+  .severity-item {
+    flex: 1; text-align: center;
+    padding: 8px 4px;
+    border-radius: 8px;
+    border: 1.5px solid #e2e8f0;
+    font-size: 0.78em;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #64748b;
+  }
+  .severity-item.s1:hover, .severity-item.s1.active { border-color: #22c55e; background: #f0fdf4; color: #15803d; }
+  .severity-item.s2:hover, .severity-item.s2.active { border-color: #eab308; background: #fefce8; color: #854d0e; font-weight: 600; }
+  .severity-item.s3:hover, .severity-item.s3.active { border-color: #f97316; background: #fff7ed; color: #c2410c; }
+  .severity-item.s4:hover, .severity-item.s4.active { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+
+  /* 两列参数布局 */
+  .params-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .param-block {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .param-block .param-label {
+    font-size: 0.75em;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .param-options { display: flex; flex-direction: column; gap: 5px; }
+  .param-option {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.8em; color: #64748b; cursor: pointer;
+    padding: 3px 0;
+  }
+  .param-option input { accent-color: #2563eb; }
+  .param-option.selected { color: #0f172a; font-weight: 500; }
+
+  /* 右侧面板 */
+  .right-panel .card { margin-bottom: 16px; }
+
+  /* 预览JSON */
+  .json-preview {
+    background: #0f172a;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 0.72em;
+    line-height: 1.7;
+    color: #94a3b8;
+    overflow: auto;
+    max-height: 320px;
+  }
+  .json-preview .key { color: #7dd3fc; }
+  .json-preview .str { color: #86efac; }
+  .json-preview .num { color: #fb923c; }
+  .json-preview .arr { color: #f9a8d4; }
+
+  /* 接口调用链 */
+  .api-chain { display: flex; flex-direction: column; gap: 6px; }
+  .api-node {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.78em;
+  }
+  .api-node .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .api-node .method { font-weight: 700; font-size: 0.85em; padding: 2px 6px; border-radius: 4px; }
+  .api-node .endpoint { color: #475569; font-family: monospace; font-size: 0.9em; }
+
+  /* 生成按钮 */
+  .generate-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 0;
+    font-size: 0.95em;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .generate-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4); }
+  .generate-btn:disabled {
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* section label */
+  .section-label {
+    font-size: 0.7em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin-bottom: 10px;
+  }
+  .row-gap { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ============ 报告区域样式 ============ */
+
+  /* 报告容器 */
+  .report-section {
+    display: none;
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+  .report-section.visible { display: block; }
+
+  /* 报告总标题 */
+  .report-title-bar {
+    background: linear-gradient(135deg, #0f172a, #1e3a5f);
+    border-radius: 14px;
+    padding: 20px 28px;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .report-title-bar .report-icon { font-size: 1.8em; }
+  .report-title-bar h2 { font-size: 1.1em; font-weight: 700; margin-bottom: 2px; }
+  .report-title-bar .report-meta { font-size: 0.78em; opacity: 0.65; }
+
+  /* 报告子区域卡片 */
+  .report-card {
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    margin-bottom: 16px;
+    animation: fadeInUp 0.5s ease both;
+  }
+  .report-card-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.9em;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .report-card-header .r-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85em;
+    flex-shrink: 0;
+  }
+  .report-card-body { padding: 16px 20px; }
+
+  /* 动画延迟 */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .report-card:nth-child(2) { animation-delay: 0.1s; }
+  .report-card:nth-child(3) { animation-delay: 0.2s; }
+  .report-card:nth-child(4) { animation-delay: 0.3s; }
+  .report-card:nth-child(5) { animation-delay: 0.4s; }
+
+  /* 历年整治表格 */
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82em;
+  }
+  .history-table th {
+    background: #f8fafc;
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .history-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+  }
+  .history-table tr:nth-child(even) td { background: #fafbfc; }
+
+  /* 趋势提示条 */
+  .trend-warning {
+    margin-top: 12px;
+    background: linear-gradient(135deg, #fff7ed, #fef3c7);
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.82em;
+    color: #92400e;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .trend-warning .tw-icon { font-size: 1.1em; flex-shrink: 0; margin-top: 1px; }
+
+  /* 病因分析三列 */
+  .cause-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .cause-card {
+    border-radius: 10px;
+    padding: 16px;
+    background: #f8fafc;
+    border-top: 3px solid;
+  }
+  .cause-card.cause-primary { border-top-color: #ef4444; }
+  .cause-card.cause-secondary { border-top-color: #f59e0b; }
+  .cause-card.cause-historical { border-top-color: #8b5cf6; }
+  .cause-card .cause-label {
+    font-size: 0.75em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .cause-card.cause-primary .cause-label { color: #dc2626; }
+  .cause-card.cause-secondary .cause-label { color: #d97706; }
+  .cause-card.cause-historical .cause-label { color: #7c3aed; }
+  .cause-card .cause-text {
+    font-size: 0.85em;
+    line-height: 1.6;
+    color: #334155;
+  }
+
+  /* 整治方案卡片 */
+  .plan-card {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 12px;
+    transition: all 0.15s;
+  }
+  .plan-card:hover { border-color: #93c5fd; box-shadow: 0 2px 8px rgba(37,99,235,0.08); }
+  .plan-card .plan-title {
+    font-size: 0.95em;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .plan-card .plan-title .plan-id {
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 0.7em;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .plan-card .plan-desc {
+    font-size: 0.82em;
+    color: #64748b;
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .plan-card .plan-meta {
+    display: flex;
+    gap: 16px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 0.8em;
+    color: #475569;
+  }
+  .plan-card .plan-meta span { display: flex; align-items: center; gap: 4px; }
+  .plan-card .plan-pros-cons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .plan-card .pros-cons-block { font-size: 0.8em; }
+  .plan-card .pros-cons-block .pcl {
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .plan-card .pros-cons-block.pros .pcl { color: #16a34a; }
+  .plan-card .pros-cons-block.cons .pcl { color: #dc2626; }
+  .plan-card .pros-cons-block ul {
+    list-style: none;
+    padding: 0;
+  }
+  .plan-card .pros-cons-block ul li {
+    padding: 3px 0;
+    color: #475569;
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .plan-card .pros-cons-block ul li::before {
+    content: "•";
+    flex-shrink: 0;
+  }
+  .plan-card .pros-cons-block.pros ul li::before { color: #22c55e; }
+  .plan-card .pros-cons-block.cons ul li::before { color: #ef4444; }
+  .plan-card .plan-scenario {
+    font-size: 0.78em;
+    color: #64748b;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .plan-card.recommended {
+    border-color: #2563eb;
+    background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+    box-shadow: 0 2px 12px rgba(37,99,235,0.12);
+  }
+
+  /* 对比表格 */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82em;
+  }
+  .compare-table th {
+    background: #f8fafc;
+    padding: 10px 14px;
+    text-align: center;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .compare-table th:first-child { text-align: left; }
+  .compare-table td {
+    padding: 10px 14px;
+    text-align: center;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+  }
+  .compare-table td:first-child { text-align: left; font-weight: 600; }
+  .stars { color: #fbbf24; letter-spacing: 1px; }
+  .stars .empty { color: #e2e8f0; }
+
+  /* 权重条 */
+  .weights-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .weight-item {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .weight-item .wi-label {
+    font-size: 0.75em;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .weight-item .wi-bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .weight-item .wi-bar .wi-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  /* 评分表 */
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82em;
+    margin-bottom: 16px;
+  }
+  .score-table th {
+    background: #f8fafc;
+    padding: 10px 12px;
+    text-align: center;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .score-table th:first-child { text-align: left; }
+  .score-table td {
+    padding: 10px 12px;
+    text-align: center;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+  }
+  .score-table td:first-child { text-align: left; font-weight: 600; }
+  .score-table .total-score {
+    font-weight: 700;
+    font-size: 1.05em;
+    color: #2563eb;
+  }
+  .score-table tr.top-plan td { background: #eff6ff; }
+
+  /* 推荐卡片 */
+  .recommendation-card {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border: 2px solid #3b82f6;
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .rec-badge {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3em;
+    flex-shrink: 0;
+    color: white;
+  }
+  .rec-content { flex: 1; }
+  .rec-content .rec-title {
+    font-size: 1em;
+    font-weight: 700;
+    color: #1e40af;
+    margin-bottom: 2px;
+  }
+  .rec-content .rec-score {
+    font-size: 0.82em;
+    color: #3b82f6;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .rec-content .rec-reason {
+    font-size: 0.85em;
+    color: #334155;
+    line-height: 1.7;
+  }
+
+  /* Loading 状态 */
+  .loading-overlay {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    gap: 12px;
+  }
+  .loading-overlay.active { display: flex; }
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .loading-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82em;
+    color: #94a3b8;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+  .loading-step.done { color: #16a34a; background: #f0fdf4; }
+  .loading-step.active { color: #2563eb; background: #eff6ff; font-weight: 600; }
+  .loading-step .ls-icon { width: 20px; text-align: center; }
+  .loading-step .ls-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid #dbeafe;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Toast 通知 */
+  .toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: #0f172a;
+    color: white;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(120%);
+    transition: transform 0.3s ease;
+  }
+  .toast.show { transform: translateX(0); }
+  .toast.error { background: #dc2626; }
+  .toast.success { background: #16a34a; }
+</style>
+</head>
+<body>
+
+  <!-- Toast 通知容器 -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 顶部标题 -->
+  <div class="page-header">
+    <div class="icon">🌉</div>
+    <div>
+      <h1>桥梁病害整治方案生成器</h1>
+      <p>选择桥梁与病害信息，配置方案参数，AI 自动生成可行性整治方案</p>
+    </div>
+    <div class="badge">📡 将调用 POST /api/generate-plan 接口</div>
+  </div>
+
+  <div class="main-layout">
+
+    <!-- 左侧主表单 -->
+    <div>
+
+      <!-- ① 桥梁基本信息 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-num">1</div>
+          <h3>选择桥梁</h3>
+        </div>
+        <div class="card-body">
+          <div class="bridge-grid">
+            <label class="bridge-item selected">
+              <input type="radio" name="bridge" value="BJ-2041" checked>
+              <div>
+                <div class="bridge-name">G320 跨河大桥</div>
+                <div class="bridge-id">#BJ-2041 · G320国道</div>
+              </div>
+            </label>
+            <label class="bridge-item">
+              <input type="radio" name="bridge" value="ZH-1082">
+              <div>
+                <div class="bridge-name">京广铁路赵河特大桥</div>
+                <div class="bridge-id">#ZH-1082 · 京广铁路</div>
+              </div>
+            </label>
+            <label class="bridge-item">
+              <input type="radio" name="bridge" value="NJ-0338">
+              <div>
+                <div class="bridge-name">南环路立交桥</div>
+                <div class="bridge-id">#NJ-0338 · 南环快速路</div>
+              </div>
+            </label>
+            <label class="bridge-item">
+              <input type="radio" name="bridge" value="YH-0567">
+              <div>
+                <div class="bridge-name">运河大桥</div>
+                <div class="bridge-id">#YH-0567 · 省道S201</div>
+              </div>
+            </label>
+            <label class="bridge-item">
+              <input type="radio" name="bridge" value="BR-2209">
+              <div>
+                <div class="bridge-name">滨河路高架桥</div>
+                <div class="bridge-id">#BR-2209 · 城市快速路</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="bridge-info-bar">
+            <div class="info-item">
+              <label>所在线路</label>
+              <span id="info-line">G320 国道</span>
+            </div>
+            <div class="info-item">
+              <label>结构类型</label>
+              <span id="info-type">连续梁桥</span>
+            </div>
+            <div class="info-item">
+              <label>建成年份</label>
+              <span id="info-year">2003 年</span>
+            </div>
+            <div class="info-item">
+              <label>桥梁桥龄</label>
+              <span id="info-age">23 年</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ② 病害信息 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-num">2</div>
+          <h3>填写病害信息</h3>
+        </div>
+        <div class="card-body row-gap">
+          <div>
+            <div class="section-label">病害部位（可多选）</div>
+            <div class="tag-group" id="location-tags">
+              <span class="tag selected-blue" data-value="主梁">主梁</span>
+              <span class="tag" data-value="桥墩">桥墩</span>
+              <span class="tag" data-value="桥台">桥台</span>
+              <span class="tag" data-value="支座">支座</span>
+              <span class="tag" data-value="桥面铺装">桥面铺装</span>
+              <span class="tag" data-value="伸缩缝">伸缩缝</span>
+              <span class="tag" data-value="护栏">护栏</span>
+            </div>
+          </div>
+          <div>
+            <div class="section-label">病害类型（可多选）</div>
+            <div class="tag-group" id="defect-tags">
+              <span class="tag selected-red" data-value="裂缝">裂缝</span>
+              <span class="tag selected-red" data-value="混凝土剥落">混凝土剥落</span>
+              <span class="tag" data-value="钢筋锈蚀">钢筋锈蚀</span>
+              <span class="tag" data-value="渗水">渗水</span>
+              <span class="tag" data-value="沉降变形">沉降变形</span>
+            </div>
+          </div>
+          <div>
+            <div class="section-label">病害严重程度</div>
+            <div class="severity-group" id="severity-group">
+              <div class="severity-item s1" data-value="一类">一类<br><span style="font-size:0.85em;opacity:0.7;">轻微</span></div>
+              <div class="severity-item s2 active" data-value="二类">二类<br><span style="font-size:0.85em;">中等</span></div>
+              <div class="severity-item s3" data-value="三类">三类<br><span style="font-size:0.85em;opacity:0.7;">严重</span></div>
+              <div class="severity-item s4" data-value="四类">四类<br><span style="font-size:0.85em;opacity:0.7;">危险</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ 方案参数配置 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-num">3</div>
+          <h3>配置方案参数</h3>
+          <span style="margin-left:auto;font-size:0.72em;color:#94a3b8;">权重将根据选项动态计算</span>
+        </div>
+        <div class="card-body">
+          <div class="params-grid">
+            <div class="param-block">
+              <div class="param-label">💰 成本预算</div>
+              <div class="param-options">
+                <label class="param-option selected"><input type="radio" name="budget" value="5万以内" checked> 5万以内</label>
+                <label class="param-option"><input type="radio" name="budget" value="5-20万"> 5–20万</label>
+                <label class="param-option"><input type="radio" name="budget" value="20-100万"> 20–100万</label>
+                <label class="param-option"><input type="radio" name="budget" value="100万以上"> 100万以上</label>
+              </div>
+            </div>
+            <div class="param-block">
+              <div class="param-label">🛡️ 安全性要求</div>
+              <div class="param-options">
+                <label class="param-option"><input type="radio" name="safety" value="满足基本规范"> 满足基本规范</label>
+                <label class="param-option selected"><input type="radio" name="safety" value="高于规范20%" checked> 高于规范20%</label>
+                <label class="param-option"><input type="radio" name="safety" value="最高安全等级"> 最高安全等级</label>
+              </div>
+            </div>
+            <div class="param-block">
+              <div class="param-label">🚦 交通影响</div>
+              <div class="param-options">
+                <label class="param-option selected"><input type="radio" name="traffic" value="天窗内完成" checked> 天窗内完成</label>
+                <label class="param-option"><input type="radio" name="traffic" value="单侧通行"> 单侧通行</label>
+                <label class="param-option"><input type="radio" name="traffic" value="全封闭可接受"> 全封闭可接受</label>
+              </div>
+            </div>
+            <div class="param-block">
+              <div class="param-label">⏱️ 工期要求</div>
+              <div class="param-options">
+                <label class="param-option"><input type="radio" name="duration" value="1周内"> 1周内</label>
+                <label class="param-option selected"><input type="radio" name="duration" value="1个月内" checked> 1个月内</label>
+                <label class="param-option"><input type="radio" name="duration" value="工期不限"> 工期不限</label>
+              </div>
+            </div>
+            <div class="param-block">
+              <div class="param-label">🔧 维修耐久性</div>
+              <div class="param-options">
+                <label class="param-option"><input type="radio" name="durability" value="临时（1-3年）"> 临时（1–3年）</label>
+                <label class="param-option selected"><input type="radio" name="durability" value="中期（5-10年）" checked> 中期（5–10年）</label>
+                <label class="param-option"><input type="radio" name="durability" value="根治（15年+）"> 根治（15年+）</label>
+              </div>
+            </div>
+            <div class="param-block">
+              <div class="param-label">🌿 施工季节</div>
+              <div class="param-options">
+                <label class="param-option selected"><input type="radio" name="season" value="全年可施工" checked> 全年可施工</label>
+                <label class="param-option"><input type="radio" name="season" value="避开雨季"> 避开雨季</label>
+                <label class="param-option"><input type="radio" name="season" value="仅冬季施工"> 仅冬季施工</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 右侧面板 -->
+    <div class="right-panel">
+
+      <!-- 接口调用链 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-num" style="background:#7c3aed;">📡</div>
+          <h3>接口调用链</h3>
+        </div>
+        <div class="card-body">
+          <div class="api-chain">
+            <div class="api-node" style="background:#eff6ff;">
+              <div class="dot" style="background:#3b82f6;"></div>
+              <span class="method" style="background:#dbeafe;color:#1d4ed8;">POST</span>
+              <span class="endpoint">/api/generate-plan</span>
+            </div>
+            <div style="padding-left:18px;display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.75em;color:#64748b;">
+                <span style="color:#cbd5e1;">└─</span>
+                <div class="dot" style="background:#22c55e;width:6px;height:6px;"></div>
+                <span style="font-family:monospace;">知识库查询 repair-methods</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.75em;color:#64748b;">
+                <span style="color:#cbd5e1;">└─</span>
+                <div class="dot" style="background:#f59e0b;width:6px;height:6px;"></div>
+                <span style="font-family:monospace;">历史检测 bridge/{id}/history</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.75em;color:#64748b;">
+                <span style="color:#cbd5e1;">└─</span>
+                <div class="dot" style="background:#a855f7;width:6px;height:6px;"></div>
+                <span style="font-family:monospace;">AI 生成 Claude 分析</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 请求预览 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-num" style="background:#0f172a;">{ }</div>
+          <h3>请求数据预览</h3>
+          <span style="margin-left:auto;font-size:0.7em;color:#94a3b8;">实时更新</span>
+        </div>
+        <div class="card-body" style="padding:0 14px 14px;">
+          <div class="json-preview" id="json-preview"></div>
+        </div>
+      </div>
+
+      <!-- 生成按钮 -->
+      <button class="generate-btn" id="generate-btn" onclick="handleGenerate()">
+        ⚡ 生成整治方案
+      </button>
+      <div style="text-align:center;margin-top:8px;font-size:0.75em;color:#94a3b8;">预计生成 1–3 个方案，含对比表格与评分推荐</div>
+
+      <!-- Loading 状态 -->
+      <div class="loading-overlay" id="loading-overlay">
+        <div style="font-size:0.9em;font-weight:600;color:#0f172a;margin-bottom:4px;">正在生成方案…</div>
+        <div class="loading-steps" id="loading-steps">
+          <div class="loading-step" data-step="1">
+            <span class="ls-icon">📦</span>
+            <span>查询知识库维修方法…</span>
+          </div>
+          <div class="loading-step" data-step="2">
+            <span class="ls-icon">📋</span>
+            <span>加载历史检测记录…</span>
+          </div>
+          <div class="loading-step" data-step="3">
+            <span class="ls-icon">🤖</span>
+            <span>AI 分析生成方案…</span>
+          </div>
+          <div class="loading-step" data-step="4">
+            <span class="ls-icon">📊</span>
+            <span>计算权重评分…</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 报告输出区 -->
+  <div class="report-section" id="report-section">
+    <div class="report-title-bar" id="report-title-bar">
+      <div class="report-icon">📊</div>
+      <div>
+        <h2 id="report-bridge-name">整治方案报告</h2>
+        <div class="report-meta" id="report-meta">生成时间：--</div>
+      </div>
+    </div>
+    <div id="report-content"></div>
+  </div>
+
+<script>
+  // ========== 桥梁数据 ==========
+  const bridgeData = {
+    'BJ-2041': { name: 'G320跨河大桥', line: 'G320 国道', type: '连续梁桥', year: '2003 年', age: '23 年' },
+    'ZH-1082': { name: '京广铁路赵河特大桥', line: '京广铁路', type: '预应力混凝土连续梁', year: '1998 年', age: '28 年' },
+    'NJ-0338': { name: '南环路立交桥', line: '南环快速路', type: '简支梁桥', year: '2009 年', age: '17 年' },
+    'YH-0567': { name: '运河大桥', line: '省道 S201', type: '拱桥', year: '1995 年', age: '31 年' },
+    'BR-2209': { name: '滨河路高架桥', line: '城市快速路', type: '钢箱梁桥', year: '2015 年', age: '11 年' },
+  };
+
+  // ========== Tag 切换 ==========
+  document.querySelectorAll('#location-tags .tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      tag.classList.toggle('selected-blue');
+      updateJsonPreview();
+    });
+  });
+  document.querySelectorAll('#defect-tags .tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      tag.classList.toggle('selected-red');
+      updateJsonPreview();
+    });
+  });
+
+  // ========== 严重程度切换 ==========
+  document.querySelectorAll('#severity-group .severity-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('#severity-group .severity-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      updateJsonPreview();
+    });
+  });
+
+  // ========== 桥梁切换 ==========
+  document.querySelectorAll('input[name=bridge]').forEach(radio => {
+    radio.addEventListener('change', function() {
+      document.querySelectorAll('.bridge-item').forEach(i => i.classList.remove('selected'));
+      this.closest('.bridge-item').classList.add('selected');
+      const d = bridgeData[this.value];
+      document.getElementById('info-line').textContent = d.line;
+      document.getElementById('info-type').textContent = d.type;
+      document.getElementById('info-year').textContent = d.year;
+      document.getElementById('info-age').textContent = d.age;
+      updateJsonPreview();
+    });
+  });
+
+  // ========== 参数 radio 变化 ==========
+  document.querySelectorAll('.param-option input[type=radio]').forEach(radio => {
+    radio.addEventListener('change', function() {
+      // 更新选中样式
+      this.closest('.param-options').querySelectorAll('.param-option').forEach(o => o.classList.remove('selected'));
+      this.closest('.param-option').classList.add('selected');
+      updateJsonPreview();
+    });
+  });
+
+  // ========== 收集表单数据 ==========
+  function collectFormData() {
+    const bridgeId = document.querySelector('input[name=bridge]:checked').value;
+    const bridge = bridgeData[bridgeId];
+
+    const locations = [];
+    document.querySelectorAll('#location-tags .tag.selected-blue').forEach(t => {
+      locations.push(t.dataset.value);
+    });
+
+    const defects = [];
+    document.querySelectorAll('#defect-tags .tag.selected-red').forEach(t => {
+      defects.push(t.dataset.value);
+    });
+
+    const severityEl = document.querySelector('#severity-group .severity-item.active');
+    const severity = severityEl ? severityEl.dataset.value : '二类';
+
+    const params = {};
+    ['budget', 'safety', 'traffic', 'duration', 'durability', 'season'].forEach(name => {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      params[name] = checked ? checked.value : '';
+    });
+
+    return {
+      bridge_id: bridgeId,
+      bridge_name: bridge.name,
+      structure_type: bridge.type,
+      defects: defects,
+      locations: locations,
+      severity: severity,
+      params: params
+    };
+  }
+
+  // ========== JSON 预览渲染 ==========
+  function updateJsonPreview() {
+    const data = collectFormData();
+    const preview = document.getElementById('json-preview');
+    preview.innerHTML = highlightJson(data);
+  }
+
+  function highlightJson(obj) {
+    const json = JSON.stringify(obj, null, 2);
+    return json
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"([^"]+)":/g, '<span class="key">"$1"</span>:')
+      .replace(/: "([^"]*)"/g, ': <span class="str">"$1"</span>')
+      .replace(/: (\d+\.?\d*)/g, ': <span class="num">$1</span>')
+      .replace(/[\[\]]/g, '<span class="arr">$&</span>');
+  }
+
+  // ========== 生成方案 ==========
+  async function handleGenerate() {
+    const data = collectFormData();
+
+    // 校验
+    if (data.defects.length === 0) {
+      showToast('请至少选择一种病害类型', 'error');
+      return;
+    }
+    if (data.locations.length === 0) {
+      showToast('请至少选择一个病害部位', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('generate-btn');
+    const overlay = document.getElementById('loading-overlay');
+
+    // 禁用按钮 + 显示 loading
+    btn.disabled = true;
+    btn.innerHTML = '⏳ 生成中…';
+    overlay.classList.add('active');
+
+    // 分阶段模拟 loading
+    const steps = overlay.querySelectorAll('.loading-step');
+    steps.forEach(s => { s.classList.remove('done', 'active'); });
+
+    function setStepActive(n) {
+      steps.forEach((s, i) => {
+        if (i < n) { s.classList.add('done'); s.classList.remove('active'); s.querySelector('.ls-icon').textContent = '✅'; }
+        else if (i === n) { s.classList.add('active'); s.classList.remove('done'); s.querySelector('.ls-icon').innerHTML = '<div class="ls-spinner"></div>'; }
+        else { s.classList.remove('done', 'active'); }
+      });
+    }
+
+    setStepActive(0);
+
+    try {
+      // 阶段 1
+      await delay(400);
+      setStepActive(1);
+
+      // 阶段 2
+      await delay(400);
+      setStepActive(2);
+
+      // 真正调用 API
+      const response = await fetch('http://localhost:8000/api/generate-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      // 阶段 3
+      setStepActive(3);
+      await delay(300);
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.detail || '接口返回错误');
+      }
+
+      const result = await response.json();
+
+      // 完成
+      steps.forEach(s => { s.classList.add('done'); s.classList.remove('active'); s.querySelector('.ls-icon').textContent = '✅'; });
+
+      await delay(300);
+      overlay.classList.remove('active');
+
+      // 渲染报告
+      renderReport(result);
+      showToast('方案生成成功！', 'success');
+
+    } catch (err) {
+      overlay.classList.remove('active');
+      showToast('生成失败：' + err.message, 'error');
+      console.error('API Error:', err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '⚡ 生成整治方案';
+    }
+  }
+
+  function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // ========== 渲染报告 ==========
+  function renderReport(data) {
+    const section = document.getElementById('report-section');
+    const content = document.getElementById('report-content');
+
+    // 标题
+    document.getElementById('report-bridge-name').textContent = `${data.bridge_name} — 整治方案报告`;
+    document.getElementById('report-meta').textContent = `桥梁编号：${data.bridge_id} · 生成时间：${new Date().toLocaleString('zh-CN')}`;
+
+    let html = '';
+
+    // ① 历年整治情况
+    html += `
+      <div class="report-card">
+        <div class="report-card-header">
+          <div class="r-icon" style="background:#dbeafe;color:#1d4ed8;">📋</div>
+          ① 历年整治记录
+        </div>
+        <div class="report-card-body">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>检测内容</th>
+                <th>整治方法</th>
+                <th>费用(万)</th>
+                <th>效果评价</th>
+                <th>检测人员</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.history.map(r => `
+                <tr>
+                  <td>${r.date}</td>
+                  <td>${r.content}</td>
+                  <td>${r.method}</td>
+                  <td>${r.cost}</td>
+                  <td>${r.effect}</td>
+                  <td>${r.inspector}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          ${data.trend_warning ? `
+            <div class="trend-warning">
+              <span class="tw-icon">⚠️</span>
+              <span>${data.trend_warning}</span>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    // ② 病害成因分析
+    html += `
+      <div class="report-card">
+        <div class="report-card-header">
+          <div class="r-icon" style="background:#fef3c7;color:#92400e;">🔍</div>
+          ② 病害成因分析
+        </div>
+        <div class="report-card-body">
+          <div class="cause-grid">
+            <div class="cause-card cause-primary">
+              <div class="cause-label">🔴 主要原因</div>
+              <div class="cause-text">${data.cause_analysis.primary}</div>
+            </div>
+            <div class="cause-card cause-secondary">
+              <div class="cause-label">🟡 次要原因</div>
+              <div class="cause-text">${data.cause_analysis.secondary}</div>
+            </div>
+            <div class="cause-card cause-historical">
+              <div class="cause-label">🟣 历史因素</div>
+              <div class="cause-text">${data.cause_analysis.historical}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // ③ 整治方案详述
+    const recPlanId = data.recommendation ? data.recommendation.plan_id : -1;
+    html += `
+      <div class="report-card">
+        <div class="report-card-header">
+          <div class="r-icon" style="background:#dcfce7;color:#166534;">🛠️</div>
+          ③ 整治方案详述
+        </div>
+        <div class="report-card-body">
+          ${data.plans.map(plan => `
+            <div class="plan-card ${plan.plan_id === recPlanId ? 'recommended' : ''}">
+              <div class="plan-title">
+                <span class="plan-id">方案 ${plan.plan_id}</span>
+                ${plan.title}
+                ${plan.plan_id === recPlanId ? '<span style="color:#2563eb;font-size:0.75em;">⭐ 推荐方案</span>' : ''}
+              </div>
+              <div class="plan-desc">${plan.description}</div>
+              <div class="plan-meta">
+                <span>💰 费用：${plan.cost}</span>
+                <span>⏱️ 工期：${plan.duration_days}</span>
+                <span>🔧 寿命：${plan.lifespan_years}</span>
+              </div>
+              <div class="plan-pros-cons">
+                <div class="pros-cons-block pros">
+                  <div class="pcl">✅ 优点</div>
+                  <ul>${plan.pros.map(p => `<li>${p}</li>`).join('')}</ul>
+                </div>
+                <div class="pros-cons-block cons">
+                  <div class="pcl">⚠️ 缺点</div>
+                  <ul>${plan.cons.map(c => `<li>${c}</li>`).join('')}</ul>
+                </div>
+              </div>
+              <div class="plan-scenario">📌 适用场景：${plan.applicable_scenarios}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    // ④ 方案对比表
+    html += `
+      <div class="report-card">
+        <div class="report-card-header">
+          <div class="r-icon" style="background:#ede9fe;color:#6d28d9;">📊</div>
+          ④ 方案对比表
+        </div>
+        <div class="report-card-body">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>方案</th>
+                <th>技术可行性</th>
+                <th>经济性</th>
+                <th>施工便利性</th>
+                <th>安全保障年限</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.comparison.map(row => `
+                <tr>
+                  <td>${row.title}</td>
+                  <td><span class="stars">${renderStars(row.tech_score)}</span></td>
+                  <td><span class="stars">${renderStars(row.economy_score)}</span></td>
+                  <td><span class="stars">${renderStars(row.convenience_score)}</span></td>
+                  <td><span class="stars">${renderStars(row.lifespan_score)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    // ⑤ 评分体系 + 推荐
+    const w = data.weights;
+    html += `
+      <div class="report-card">
+        <div class="report-card-header">
+          <div class="r-icon" style="background:#fef9c3;color:#854d0e;">🏆</div>
+          ⑤ 评分体系与推荐
+        </div>
+        <div class="report-card-body">
+
+          <div class="section-label" style="margin-bottom:12px;">动态权重分配</div>
+          <div class="weights-grid">
+            ${renderWeightBar('经济性', w.economy, '#3b82f6')}
+            ${renderWeightBar('技术可行性', w.technical, '#8b5cf6')}
+            ${renderWeightBar('施工便利性', w.convenience, '#f59e0b')}
+            ${renderWeightBar('安全保障年限', w.lifespan, '#22c55e')}
+          </div>
+
+          <div class="section-label" style="margin-bottom:12px;">综合评分排名</div>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>方案名称</th>
+                <th>经济性</th>
+                <th>技术性</th>
+                <th>便利性</th>
+                <th>耐久性</th>
+                <th>总分</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.scored_plans.map((sp, idx) => `
+                <tr class="${sp.plan_id === recPlanId ? 'top-plan' : ''}">
+                  <td>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}</td>
+                  <td>${sp.title}</td>
+                  <td>${sp.economy_detail}</td>
+                  <td>${sp.technical_detail}</td>
+                  <td>${sp.convenience_detail}</td>
+                  <td>${sp.lifespan_detail}</td>
+                  <td><span class="total-score">${sp.total_score}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          ${data.recommendation ? `
+            <div class="recommendation-card">
+              <div class="rec-badge">⭐</div>
+              <div class="rec-content">
+                <div class="rec-title">推荐方案：${data.recommendation.title}</div>
+                <div class="rec-score">综合评分 ${data.recommendation.score} 分</div>
+                <div class="rec-reason">${data.recommendation.reason}</div>
+              </div>
+            </div>
+          ` : ''}
+
+        </div>
+      </div>
+    `;
+
+    content.innerHTML = html;
+    section.classList.add('visible');
+
+    // 平滑滚动到报告区
+    setTimeout(() => {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  // ========== 工具函数 ==========
+
+  function renderStars(score) {
+    let s = '';
+    for (let i = 1; i <= 5; i++) {
+      s += i <= score ? '★' : '<span class="empty">★</span>';
+    }
+    return s;
+  }
+
+  function renderWeightBar(label, value, color) {
+    const pct = Math.round(value * 100);
+    return `
+      <div class="weight-item">
+        <div class="wi-label">
+          <span>${label}</span>
+          <span>${(value * 100).toFixed(1)}%</span>
+        </div>
+        <div class="wi-bar">
+          <div class="wi-fill" style="width:${pct}%;background:${color};"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+    toast.className = 'toast ' + (type || '');
+    toast.innerHTML = `<span>${icon}</span> ${msg}`;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  // ========== 初始化 ==========
+  updateJsonPreview();
+</script>
+</body>
+</html>

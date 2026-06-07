@@ -1,0 +1,160 @@
+{
+  "BJ-2041": {
+    "bridge_name": "G320跨河大桥",
+    "records": [
+      {
+        "date": "2018-09",
+        "content": "主梁裂缝修补",
+        "method": "环氧树脂注浆",
+        "cost": 2.1,
+        "effect": "良好",
+        "inspector": "省桥梁检测中心"
+      },
+      {
+        "date": "2020-04",
+        "content": "桥面铺装翻新",
+        "method": "沥青铣刨重铺",
+        "cost": 8.6,
+        "effect": "良好",
+        "inspector": "市公路局养护处"
+      },
+      {
+        "date": "2022-11",
+        "content": "主梁裂缝再次扩展",
+        "method": "表面封缝处理",
+        "cost": 0.8,
+        "effect": "一般",
+        "inspector": "省桥梁检测中心"
+      }
+    ],
+    "trend_warning": "主梁裂缝已进行两次处理，表面封缝效果不持久，建议本次采用更深层的结构性修复方案"
+  },
+  "ZH-1082": {
+    "bridge_name": "京广铁路赵河特大桥",
+    "records": [
+      {
+        "date": "2015-06",
+        "content": "桥墩混凝土剥落修复",
+        "method": "聚合物砂浆修补",
+        "cost": 3.5,
+        "effect": "良好",
+        "inspector": "铁路桥梁检测所"
+      },
+      {
+        "date": "2019-03",
+        "content": "支座更换及垫石修复",
+        "method": "整体更换支座",
+        "cost": 12.4,
+        "effect": "优秀",
+        "inspector": "铁路桥梁检测所"
+      },
+      {
+        "date": "2021-08",
+        "content": "钢筋锈蚀处理",
+        "method": "除锈防腐处理",
+        "cost": 5.2,
+        "effect": "良好",
+        "inspector": "铁路桥梁检测所"
+      },
+      {
+        "date": "2024-01",
+        "content": "桥面板裂缝检查",
+        "method": "裂缝宽度测量及封闭",
+        "cost": 0.6,
+        "effect": "一般",
+        "inspector": "铁路桥梁检测所"
+      }
+    ],
+    "trend_warning": "钢筋锈蚀问题在本桥已有历史，建议结合本次病害进行系统性防腐处理，延缓病害发展"
+  },
+  "NJ-0338": {
+    "bridge_name": "南环路立交桥",
+    "records": [
+      {
+        "date": "2017-10",
+        "content": "伸缩缝渗水处理",
+        "method": "注浆堵漏",
+        "cost": 1.2,
+        "effect": "良好",
+        "inspector": "市公路局"
+      },
+      {
+        "date": "2020-05",
+        "content": "桥面防水层翻修",
+        "method": "防水层重建",
+        "cost": 9.8,
+        "effect": "优秀",
+        "inspector": "市公路局"
+      },
+      {
+        "date": "2023-07",
+        "content": "桥墩裂缝普查",
+        "method": "裂缝标注观测",
+        "cost": 0.3,
+        "effect": "良好",
+        "inspector": "第三方检测机构"
+      }
+    ],
+    "trend_warning": "本桥建成较晚，整体状况良好，历次维修效果均达到预期，建议按计划进行预防性维护"
+  },
+  "YH-0567": {
+    "bridge_name": "运河大桥",
+    "records": [
+      {
+        "date": "2008-04",
+        "content": "拱肋裂缝修补",
+        "method": "环氧树脂注浆",
+        "cost": 4.5,
+        "effect": "良好",
+        "inspector": "省公路勘察设计院"
+      },
+      {
+        "date": "2013-09",
+        "content": "混凝土剥落大修",
+        "method": "混凝土置换加固",
+        "cost": 18.0,
+        "effect": "优秀",
+        "inspector": "省桥梁检测中心"
+      },
+      {
+        "date": "2018-06",
+        "content": "钢筋锈蚀专项整治",
+        "method": "除锈防腐处理",
+        "cost": 7.3,
+        "effect": "良好",
+        "inspector": "省桥梁检测中心"
+      },
+      {
+        "date": "2023-11",
+        "content": "全桥定期检测",
+        "method": "外观检查及无损检测",
+        "cost": 1.5,
+        "effect": "一般",
+        "inspector": "省桥梁检测中心"
+      }
+    ],
+    "trend_warning": "本桥建成已逾30年，病害呈加速发展趋势，建议开展全面评估后制定系统性整治方案，考虑中修或大修"
+  },
+  "BR-2209": {
+    "bridge_name": "滨河路高架桥",
+    "records": [
+      {
+        "date": "2020-11",
+        "content": "钢箱梁防腐涂装检查",
+        "method": "涂层检测及局部修补",
+        "cost": 2.2,
+        "effect": "优秀",
+        "inspector": "市路桥集团"
+      },
+      {
+        "date": "2023-03",
+        "content": "伸缩缝橡胶条更换",
+        "method": "整体更换伸缩装置",
+        "cost": 6.8,
+        "effect": "优秀",
+        "inspector": "市路桥集团"
+      }
+    ],
+    "trend_warning": "本桥为近期建设，整体状态优良，当前病害属于轻微早期问题，及时处理可有效延长使用寿命"
+  }
+}
